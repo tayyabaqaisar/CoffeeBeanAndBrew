@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: coffee-web-netpol
+  namespace: coffee-bean-brew
+  labels:
+    app.kubernetes.io/name: coffee-bean-and-brew
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: coffee-bean-and-brew
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080

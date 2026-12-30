@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: coffee-web-pdb
+  namespace: coffee-bean-brew
+  labels:
+    app.kubernetes.io/name: coffee-bean-and-brew
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: coffee-bean-and-brew

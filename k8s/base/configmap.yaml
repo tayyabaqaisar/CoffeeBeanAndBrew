@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coffee-web-config
+  namespace: coffee-bean-brew
+  labels:
+    app.kubernetes.io/name: coffee-bean-and-brew
+data:
+  APP_NAME: "Coffee Bean & Brew by Tayyaba"
+  APP_CURRENCY: "PKR"
+  APP_COUNTRY: "Pakistan"
+  APP_THEME: "brown-and-light-yellow"
+  APP_VERSION: "1.0.0"
+  ROAST_SCHEDULE: "Tuesday & Friday"

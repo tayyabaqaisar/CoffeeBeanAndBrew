@@ -1,0 +1,27 @@
+# AWS EKS Cluster Blueprint for eksctl
+# Usage: eksctl create cluster -f k8s/clusters/eks-cluster.yaml
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: coffee-bean-brew-eks
+  region: us-east-1
+  version: "1.31"
+
+vpc:
+  cidr: "10.20.0.0/16"
+  nat:
+    gateway: Single
+
+managedNodeGroups:
+  - name: coffee-app-nodes
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 5
+    volumeSize: 30
+    labels:
+      role: coffee-web
+    tags:
+      Project: coffee-bean-and-brew
+      Environment: production

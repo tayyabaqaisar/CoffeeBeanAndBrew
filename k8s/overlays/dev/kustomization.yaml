@@ -1,0 +1,44 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: coffee-bean-brew-dev
+namePrefix: dev-
+resources:
+  - ../../base
+patches:
+  - target:
+      kind: Namespace
+      name: coffee-bean-brew
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: coffee-bean-brew-dev
+  - target:
+      kind: Deployment
+      name: coffee-web
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "150m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: "128Mi"
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: coffee-web-hpa
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 3
+  - target:
+      kind: Ingress
+      name: coffee-web-ingress
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: dev.coffee.local

@@ -1,0 +1,12 @@
+replicaCount: 1
+ingress:
+  host: dev.coffee.local
+autoscaling:
+  enabled: false
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    cpu: 150m
+    memory: 128Mi

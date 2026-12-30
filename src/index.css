@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@theme {
+  --color-espresso-950: #1A0E08;
+  --color-espresso-900: #2B1810;
+  --color-espresso-800: #3E2723;
+  --color-espresso-700: #4E342E;
+  --color-roast-600: #6F4E37;
+  --color-roast-500: #8B5E3C;
+  --color-mocha-400: #A97B56;
+  --color-caramel-300: #C89B6E;
+
+  --color-butter-50: #FFFDF5;
+  --color-butter-100: #FFF9DB;
+  --color-butter-200: #FDF3C4;
+  --color-butter-300: #F9E79F;
+  --color-honey-400: #F2D06B;
+  --color-honey-500: #E5B84B;
+  --color-honey-600: #C9972C;
+
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FFFDF5;
+    color: #2B1810;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+/* Warm artisan dotted cream backdrop */
+.bg-cream-grid {
+  background-color: #FFFDF5;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(249, 231, 159, 0.28) 0%, transparent 38%),
+    radial-gradient(circle at 88% 82%, rgba(229, 184, 75, 0.16) 0%, transparent 36%),
+    radial-gradient(rgba(111, 78, 55, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+}
+
+.bg-espresso-glow {
+  background:
+    radial-gradient(circle at 78% 18%, rgba(249, 231, 159, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 14% 82%, rgba(229, 184, 75, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 50% 100%, rgba(139, 94, 60, 0.18) 0%, transparent 50%),
+    linear-gradient(150deg, #2B1810 0%, #3A2117 48%, #1A0E08 100%);
+}
+
+/* Subtle golden shimmer border & text accent */
+.gold-hairline {
+  border-color: rgba(229, 184, 75, 0.42);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(120deg, #FFF9DB 0%, #F9E79F 45%, #E5B84B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Custom warm range slider */
+input[type="range"].coffee-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #F9E79F, #E5B84B, #6F4E37);
+  outline: none;
+}
+
+input[type="range"].coffee-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #2B1810;
+  border: 3px solid #F9E79F;
+  box-shadow: 0 3px 10px rgba(43, 24, 16, 0.35);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+input[type="range"].coffee-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 4px 14px rgba(229, 184, 75, 0.55);
+}
+
+/* Elegant marquee ribbon */
+@keyframes marqueeScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Smooth float animation */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); opacity: 0.4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes modalIn {
+  from { transform: translateY(16px) scale(0.97); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.animate-modal-in {
+  animation: modalIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Hide scrollbars on horizontal filter rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

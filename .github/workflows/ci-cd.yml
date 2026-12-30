@@ -1,0 +1,228 @@
+name: Coffee Bean & Brew CI/CD
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  security-events: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  lint-test-build:
+    name: Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run unit & component tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload built dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+          retention-days: 7
+
+  validate-kubernetes:
+    name: Validate K8s & Helm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kubeconform & helm
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar -xz -C /tmp
+          sudo mv /tmp/kubeconform /usr/local/bin/kubeconform
+          curl -sSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+      - name: Render & validate Kustomize base + overlays
+        run: |
+          kubectl kustomize k8s/base | kubeconform -strict -summary -
+          kubectl kustomize k8s/overlays/dev | kubeconform -strict -summary -
+          kubectl kustomize k8s/overlays/prod | kubeconform -strict -summary -
+
+      - name: Lint & validate Helm chart
+        run: |
+          helm lint helm/coffee-bean-brew
+          helm template coffee-brew helm/coffee-bean-brew -f helm/coffee-bean-brew/values-dev.yaml | kubeconform -strict -summary -
+          helm template coffee-brew helm/coffee-bean-brew -f helm/coffee-bean-brew/values-prod.yaml | kubeconform -strict -summary -
+
+  docker-build-and-scan:
+    name: Docker Build, Scan & Push (GHCR)
+    needs: [lint-test-build, validate-kubernetes]
+    runs-on: ubuntu-latest
+    outputs:
+      image_ref: ${{ steps.prep.outputs.image_ref }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        id: prep
+        run: |
+          LOWER_IMAGE=$(echo "${REGISTRY}/${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')
+          echo "image_ref=${LOWER_IMAGE}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.prep.outputs.image_ref }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build local image for Trivy scan
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: coffee-bean-and-brew:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: coffee-bean-and-brew:ci
+          format: table
+          exit-code: "0"
+          severity: HIGH,CRITICAL
+
+      - name: Build & Push multi-arch image to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  kind-cluster-smoke-test:
+    name: Multi-Node K8s Cluster Smoke Test (kind)
+    needs: [docker-build-and-scan]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build image locally for kind cluster
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ghcr.io/tayyabaqaisar/coffeebeanandbrew:latest
+          cache-from: type=gha
+
+      - name: Create 3-node kind Kubernetes cluster
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: coffee-cluster
+          config: k8s/clusters/kind-cluster.yaml
+
+      - name: Verify cluster nodes
+        run: kubectl get nodes -o wide
+
+      - name: Load image into kind cluster nodes
+        run: kind load docker-image ghcr.io/tayyabaqaisar/coffeebeanandbrew:latest --name coffee-cluster
+
+      - name: Deploy Coffee Bean & Brew (base overlay)
+        run: |
+          kubectl apply -k k8s/base
+          kubectl rollout status deployment/coffee-web -n coffee-bean-brew --timeout=180s
+          kubectl get pods,svc,hpa,pdb,ingress -n coffee-bean-brew -o wide
+
+      - name: Verify /healthz and /readyz probes
+        run: |
+          kubectl port-forward -n coffee-bean-brew svc/coffee-web-svc 8080:80 &
+          PF_PID=$!
+          sleep 4
+          curl -sf http://127.0.0.1:8080/healthz
+          echo ""
+          curl -sf http://127.0.0.1:8080/readyz
+          echo ""
+          curl -sfI http://127.0.0.1:8080/ | head -n 5
+          kill $PF_PID || true
+
+  deploy-to-cluster:
+    name: Deploy to Production Cluster
+    needs: [docker-build-and-scan, kind-cluster-smoke-test]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if KUBECONFIG secret is configured
+        id: check_secret
+        env:
+          KUBE_CFG: ${{ secrets.KUBECONFIG }}
+        run: |
+          if [ -n "$KUBE_CFG" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping remote cluster deploy: add KUBECONFIG repository secret to enable CD."
+          fi
+
+      - name: Deploy via Kustomize
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          KUBE_CFG: ${{ secrets.KUBECONFIG }}
+          IMAGE_REF: ${{ needs.docker-build-and-scan.outputs.image_ref }}
+        run: |
+          mkdir -p ~/.kube
+          echo "$KUBE_CFG" > ~/.kube/config
+          chmod 600 ~/.kube/config
+          cd k8s/overlays/prod
+          kustomize edit set image "ghcr.io/tayyabaqaisar/coffeebeanandbrew=${IMAGE_REF}:latest"
+          kubectl apply -k .
+          kubectl rollout status deployment/coffee-web -n coffee-bean-brew --timeout=180s

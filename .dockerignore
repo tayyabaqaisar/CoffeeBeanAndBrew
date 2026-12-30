@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.git
+.github
+k8s
+helm
+docs
+scripts
+*.log
+*.md
+.env*
+.vscode
+.idea
+Dockerfile*
+docker-compose*

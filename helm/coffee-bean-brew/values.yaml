@@ -1,0 +1,39 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/tayyabaqaisar/coffeebeanandbrew
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  host: coffee.local
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 192Mi
+
+config:
+  APP_NAME: "Coffee Bean & Brew by Tayyaba"
+  APP_CURRENCY: "PKR"
+  APP_COUNTRY: "Pakistan"
+  APP_THEME: "brown-and-light-yellow"
+  ROAST_SCHEDULE: "Tuesday & Friday"

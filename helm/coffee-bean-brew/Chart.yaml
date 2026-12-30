@@ -1,0 +1,12 @@
+apiVersion: v2
+name: coffee-bean-and-brew
+description: Helm chart for the Coffee Bean & Brew specialty coffee web application
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - coffee
+  - devops
+  - react
+  - nginx
+  - kubernetes
