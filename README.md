@@ -88,3 +88,6 @@ See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for Mermaid diagrams covering
 
 ## 📄 License
 MIT License — crafted for specialty coffee lovers and DevOps learners.
+
+---
+**Author:** Tayyaba Qaisar
